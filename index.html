@@ -204,20 +204,26 @@
             menu.classList.toggle('active');
         });
 
-        // Sterowanie galerią za pomocą przycisków ❮ i ❯ (Ćwiczenie 6)
+        // Nieskończona (zapętlona) galeria sterowana przyciskami ❮ i ❯ (Ćwiczenie 6)
         const galeriaKontener = document.querySelector("#galeriaKontener");
+        const scrollAmount = 310;
+
         document.querySelector("#prawo").addEventListener("click", () => {
-            galeriaKontener.scrollBy({
-                left: 300,
-                behavior: "smooth"
-            });
+            const maxScroll = galeriaKontener.scrollWidth - galeriaKontener.clientWidth;
+            if (galeriaKontener.scrollLeft >= maxScroll - 15) {
+                galeriaKontener.scrollTo({ left: 0, behavior: "smooth" });
+            } else {
+                galeriaKontener.scrollBy({ left: scrollAmount, behavior: "smooth" });
+            }
         });
 
         document.querySelector("#lewo").addEventListener("click", () => {
-            galeriaKontener.scrollBy({
-                left: -300,
-                behavior: "smooth"
-            });
+            if (galeriaKontener.scrollLeft <= 15) {
+                const maxScroll = galeriaKontener.scrollWidth - galeriaKontener.clientWidth;
+                galeriaKontener.scrollTo({ left: maxScroll, behavior: "smooth" });
+            } else {
+                galeriaKontener.scrollBy({ left: -scrollAmount, behavior: "smooth" });
+            }
         });
 
         const formularz = document.querySelector('#formularzEko');
