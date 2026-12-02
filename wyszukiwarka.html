@@ -52,6 +52,8 @@
                 <button class="filtr-btn" data-kat="czarny" type="button">📓 Zmieszane</button>
                 <button class="filtr-btn" data-kat="pszok" type="button">🏢 Punkty PSZOK / Apteki</button>
             </div>
+
+            <p id="licznikWynikow" class="licznik-wynikow">Wyświetlono: 0 z 0 odpadów</p>
         </div>
 
         <div class="waste-grid" id="waste-results"></div>
@@ -188,6 +190,8 @@
         let wszystkieOdpady = [];
         let aktywnaKategoria = 'wszystkie';
 
+        const licznikWynikow = document.querySelector('#licznikWynikow');
+
         function wyswietlOdpady() {
             const fraza = searchInput.value.toLowerCase().trim();
 
@@ -198,6 +202,10 @@
                                     item.opis.toLowerCase().includes(fraza);
                 return pasujeKategoria && pasujeTekst;
             });
+
+            if (licznikWynikow) {
+                licznikWynikow.textContent = `Wyświetlono: ${przefiltrowane.length} z ${wszystkieOdpady.length} odpadów`;
+            }
 
             if (przefiltrowane.length === 0) {
                 wasteResults.innerHTML = '<section class="kolumna"><p>Nie znaleziono odpadu pasującego do wpisanej frazy.</p></section>';

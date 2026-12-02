@@ -288,7 +288,7 @@ main {
     gap: 20px;
     width: max-content;
     padding: 0 16px;
-    animation: przesuwanie 20s linear infinite;
+    /* Galeria przesuwana przyciskami ❮ i ❯ */
 }
 
 .tor:hover {
@@ -881,5 +881,234 @@ footer .copyright {
 @media (max-width: 768px) {
     #mapa {
         height: 300px;
+    }
+}
+
+
+/* ==========================================================================
+   14. ULEPSZENIA INTERFEJSU: GALERIA ❮ ❯, LICZNIK, WŁASNE MARKERY, METEO I WYKRESY
+   ========================================================================== */
+.galeria-naglowek {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.galeria-strzalki {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-strzalka {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 2px solid #2e7d32;
+    background-color: #ffffff;
+    color: #1b5e20;
+    font-size: 1.15rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    transition: background-color 0.25s ease, color 0.25s ease, transform 0.2s ease;
+}
+
+.btn-strzalka:hover {
+    background-color: #2e7d32;
+    color: #ffffff;
+    transform: scale(1.08);
+}
+
+.licznik-wynikow {
+    margin-top: 12px;
+    font-size: 0.92rem;
+    font-weight: bold;
+    color: #1b5e20;
+}
+
+.map-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.btn-small {
+    padding: 7px 14px;
+    font-size: 0.86rem;
+    margin-top: 0;
+}
+
+/* Własne ikony markerów Leaflet */
+.custom-marker-wrapper {
+    background: transparent;
+    border: none;
+}
+
+.custom-pszok-marker {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: #2e7d32;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 0.95rem;
+    transition: transform 0.25s ease, background-color 0.25s ease;
+}
+
+.custom-pszok-marker.aktywny-marker {
+    width: 38px;
+    height: 38px;
+    background-color: #f9a825;
+    color: #1b2631;
+    border: 3px solid #1b5e20;
+    font-size: 1.15rem;
+    box-shadow: 0 0 0 5px rgba(249, 168, 37, 0.35), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    margin-top: 10px;
+    font-size: 0.85rem;
+    color: #455a64;
+}
+
+.map-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.dot-green {
+    background-color: #2e7d32;
+}
+
+.dot-gold {
+    background-color: #f9a825;
+    border-color: #1b5e20;
+}
+
+/* Panel pogody i jakości powietrza Open-Meteo */
+.meteo-panel {
+    margin-top: 16px;
+    padding: 16px;
+    background-color: #f1f8f2;
+    border: 1px solid #c8e6c9;
+    border-left: 4px solid #2e7d32;
+    border-radius: 8px;
+}
+
+.meteo-top h4 {
+    color: #1b5e20;
+    margin-bottom: 10px;
+    font-size: 1.02rem;
+}
+
+.meteo-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.meteo-pill {
+    background-color: #ffffff;
+    border: 1px solid #d5e5d6;
+    padding: 5px 11px;
+    border-radius: 16px;
+    font-size: 0.86rem;
+    color: #2c3e50;
+}
+
+.meteo-forecast-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.forecast-day {
+    background-color: #ffffff;
+    border: 1px solid #dce8dd;
+    border-radius: 6px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.forecast-day strong {
+    color: #1b5e20;
+}
+
+.forecast-day small {
+    color: #607d8b;
+}
+
+/* Przyciski sortowania wykresu porównawczego */
+.chart-header-flex {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.sort-buttons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.sort-btn {
+    padding: 6px 12px;
+    border: 1px solid #2e7d32;
+    background-color: #ffffff;
+    color: #1b5e20;
+    border-radius: 16px;
+    font-size: 0.82rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.sort-btn.aktywny,
+.sort-btn:hover {
+    background-color: #2e7d32;
+    color: #ffffff;
+}
+
+#wykresPorownawczy {
+    margin-top: 8px;
+    width: 100%;
+    max-height: 270px;
+}
+
+@media (max-width: 600px) {
+    .meteo-forecast-grid {
+        grid-template-columns: 1fr;
     }
 }

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Punkty PSZOK w Łodzi - EkoSort</title>
     <meta name="author" content="Dominik Ciekański">
-    <meta name="description" content="Sprawdź adresy, interaktywną mapę, statystyki odpadów i godziny otwarcia Punktów Selektywnej Zbiórki Odpadów Komunalnych (PSZOK) w Łodzi.">
+    <meta name="description" content="Sprawdź adresy, interaktywną mapę, pogodę, jakość powietrza i statystyki odpadów Punktów Selektywnej Zbiórki Odpadów Komunalnych (PSZOK) w Łodzi.">
     <meta name="keywords" content="PSZOK, punkty zbiórki, Łódź, gabaryty, elektrośmieci, mapa">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Biblioteka Leaflet CSS (Ćwiczenie 8) -->
@@ -39,10 +39,10 @@
     <main>
         <div class="subpage-intro">
             <h1>📍 Punkty Selektywnej Zbiórki Odpadów Komunalnych (PSZOK) w Łodzi</h1>
-            <p>Wybierz punkt z listy, kliknij znacznik na mapie lub użyj przycisków przełączania, aby zobaczyć lokalizację, szczegóły punktu oraz zestawienie odbieranych odpadów.</p>
+            <p>Wybierz punkt z listy, kliknij znacznik na mapie lub słupek na wykresie, aby sprawdzić lokalizację, aktualną pogodę z prognozą oraz statystyki odbieranych odpadów.</p>
         </div>
 
-        <!-- Układ: Lista ze sterowaniem po lewej + Interaktywna mapa Leaflet, karta szczegółów i wykres po prawej -->
+        <!-- Układ: Lista ze sterowaniem po lewej + Interaktywna mapa Leaflet, karta szczegółów i wykresy po prawej -->
         <section class="pszok-modern-layout" id="sekcja-mapy">
             <!-- Lewy panel: Lista punktów PSZOK + przyciski przesuwające zielone zaznaczenie -->
             <aside class="pszok-sidebar">
@@ -70,23 +70,48 @@
                 </div>
             </aside>
 
-            <!-- Prawy panel: Mapa Leaflet + Karta szczegółów podjeżdżająca pod mapę + Wykres Chart.js -->
+            <!-- Prawy panel: Mapa Leaflet + Karta szczegółów + Wykresy Chart.js -->
             <div class="pszok-map-and-details">
                 <div class="map-box">
                     <div class="map-header-bar">
                         <span id="naglowekMapy">🗺️ Wybrany punkt na mapie Łodzi</span>
+                        <button id="pokazCalaLodz" class="btn-more btn-small" type="button">
+                            🗺️ Pokaż całą Łódź
+                        </button>
                     </div>
                     <!-- Kontener mapy Leaflet (Ćwiczenie 8) -->
                     <div id="mapa"></div>
+                    <div class="map-legend">
+                        <span><i class="legend-dot dot-green"></i> Punkt PSZOK w Łodzi</span>
+                        <span><i class="legend-dot dot-gold"></i> Aktualnie wybrany punkt</span>
+                        <span>💡 W prawym górnym rogu mapy zmienisz styl podkładu</span>
+                    </div>
                 </div>
 
-                <!-- Karta szczegółów wybranego PSZOK-u podjeżdżająca bezpośrednio pod mapę -->
+                <!-- Karta szczegółów wybranego PSZOK-u + pogoda i jakość powietrza Open-Meteo -->
                 <div id="kartaPodMapa" class="pszok-active-card"></div>
 
-                <!-- Wykres słupkowy Chart.js z danych z JSON (Ćwiczenie 9 - część 2) -->
+                <!-- Wykres 1: Interaktywne porównanie wszystkich PSZOK-ów (kliknięcie słupka wybiera punkt na mapie) -->
                 <div class="chart-box">
-                    <h3>📊 Roczna ilość odpadów odebranych w wybranym punkcie (wg kategorii)</h3>
-                    <p class="pszok-hint">Wykres aktualizuje się automatycznie po wyborze punktu PSZOK na mapie lub liście:</p>
+                    <div class="chart-header-flex">
+                        <div>
+                            <h3>📊 Porównanie punktów PSZOK w Łodzi (łączna masa odpadów [tony/rok])</h3>
+                            <p class="pszok-hint">Aktywny punkt wyróżniono na złoto. Kliknij dowolny słupek, aby przejść do niego na mapie.</p>
+                        </div>
+                        <div class="sort-buttons">
+                            <button class="sort-btn aktywny" data-sort="domyslnie" type="button">Domyślnie</button>
+                            <button class="sort-btn" data-sort="az" type="button">A–Z</button>
+                            <button class="sort-btn" data-sort="malejaco" type="button">Malejąco</button>
+                            <button class="sort-btn" data-sort="rosnaco" type="button">Rosnąco</button>
+                        </div>
+                    </div>
+                    <canvas id="wykresPorownawczy"></canvas>
+                </div>
+
+                <!-- Wykres 2: Struktura kategorii odpadów dla wybranego punktu PSZOK -->
+                <div class="chart-box">
+                    <h3>♻️ Podział odpadów wg kategorii dla wybranego punktu [tony/rok]</h3>
+                    <p class="pszok-hint">Wykres aktualizuje się automatycznie po wyborze punktu PSZOK na mapie, liście lub wykresie powyżej:</p>
                     <canvas id="wykresOdpadów"></canvas>
                 </div>
             </div>
@@ -129,28 +154,59 @@
         const naglowekMapy = document.querySelector("#naglowekMapy");
         const btnGore = document.querySelector("#przewinGore");
         const btnDol = document.querySelector("#przewinDol");
+        const btnCalaLodz = document.querySelector("#pokazCalaLodz");
 
-        // Inicjalizacja mapy Leaflet wyśrodkowanej na Łodzi (Ćwiczenie 8 - Krok 4)
+        // Inicjalizacja mapy Leaflet wyśrodkowanej na Łodzi (Ćwiczenie 8)
         let mapa = L.map("mapa").setView([51.7592, 19.4550], 11);
 
-        // Warstwa kafelków (OpenStreetMap na serwerze / CartoDB w trybie lokalnym bez blokady 403)
         const czyLokalnyPlik = window.location.protocol === "file:";
-        const urlKafelkow = czyLokalnyPlik
-            ? "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-            : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+        const warstwaStandard = L.tileLayer(
+            czyLokalnyPlik
+                ? "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+                : "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            { maxZoom: 19, attribution: "&copy; OpenStreetMap" }
+        );
 
-        L.tileLayer(urlKafelkow, {
-            maxZoom: 19,
-            attribution: "&copy; OpenStreetMap"
+        const warstwaJasna = L.tileLayer(
+            "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+            { maxZoom: 19, attribution: "&copy; OpenStreetMap &copy; CARTO" }
+        );
+
+        const warstwaTopo = L.tileLayer(
+            "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+            { maxZoom: 17, attribution: "&copy; OpenStreetMap &copy; OpenTopoMap" }
+        );
+
+        warstwaStandard.addTo(mapa);
+
+        // Przełącznik warstw mapy w prawym górnym rogu
+        L.control.layers({
+            "Mapa ulic": warstwaStandard,
+            "Mapa jasna": warstwaJasna,
+            "Mapa topograficzna": warstwaTopo
         }).addTo(mapa);
 
+        // Własne ikony markerów Leaflet (Zadanie dodatkowe 2 z Ćwiczenia 8)
+        function utworzIkonePszok(czyAktywna) {
+            return L.divIcon({
+                className: "custom-marker-wrapper",
+                html: `<div class="custom-pszok-marker ${czyAktywna ? 'aktywny-marker' : ''}"><i class="bi bi-recycle"></i></div>`,
+                iconSize: czyAktywna ? [38, 38] : [30, 30],
+                iconAnchor: czyAktywna ? [19, 19] : [15, 15],
+                popupAnchor: [0, -16]
+            });
+        }
+
         let markery = [];
-        let wykresPszok = null;
+        let wykresPorownawczy = null;
+        let wykresKategorii = null;
+        let aktualneSortowanie = "domyslnie";
 
         const daneZapasowePszok = [
   {
     "id": 1,
     "nazwa": "PSZOK Łódź – Bałuty (ul. Kasprowicza 10)",
+    "krotka_nazwa": "Bałuty (Kasprowicza 10)",
     "dzielnica": "Łódź-Bałuty (Żabieniec)",
     "adres": "ul. Jana Kasprowicza 10, 91-212 Łódź",
     "godziny": "Pon–Pt: 8:00–20:00, Sob: 8:00–16:00",
@@ -175,6 +231,7 @@
   {
     "id": 2,
     "nazwa": "PSZOK Łódź – Górna (ul. Graniczna 2)",
+    "krotka_nazwa": "Górna (Graniczna 2)",
     "dzielnica": "Łódź-Górna (Chojny)",
     "adres": "ul. Graniczna 2, 93-428 Łódź",
     "godziny": "Pon–Pt: 8:00–20:00, Sob: 8:00–16:00",
@@ -199,6 +256,7 @@
   {
     "id": 3,
     "nazwa": "PSZOK Łódź – Dąbrowa (ul. Zamiejska 1)",
+    "krotka_nazwa": "Dąbrowa (Zamiejska 1)",
     "dzielnica": "Łódź-Górna (Dąbrowa)",
     "adres": "ul. Zamiejska 1, 93-379 Łódź",
     "godziny": "Pon–Pt: 8:00–20:00, Sob: 8:00–16:00",
@@ -223,6 +281,7 @@
   {
     "id": 4,
     "nazwa": "PSZOK Łódź – Teofilów (ul. Wersalska 47/75)",
+    "krotka_nazwa": "Teofilów (Wersalska 47/75)",
     "dzielnica": "Łódź-Bałuty (Teofilów Przemysłowy)",
     "adres": "ul. Wersalska 47/75, 91-203 Łódź",
     "godziny": "Pon–Pt: 7:00–19:30, Sob: 7:00–14:30",
@@ -249,17 +308,114 @@
         let listaPunktow = [];
         let aktualnyIndeks = 0;
 
-        // Aktualizacja wykresu Chart.js dla wybranego punktu PSZOK (Ćwiczenie 9 - część 2)
-        function aktualizujWykresPszok(park) {
+        // Tłumaczenie kodów pogody WMO z Open-Meteo na język polski
+        function opisPogodyWMO(kod) {
+            if (kod === 0) return "☀️ Bezchmurnie";
+            if (kod === 1 || kod === 2) return "⛅ Częściowe zachmurzenie";
+            if (kod === 3) return "☁️ Pochmurno";
+            if (kod === 45 || kod === 48) return "🌫️ Mgła";
+            if (kod >= 51 && kod <= 67) return "🌧️ Opady deszczu";
+            if (kod >= 71 && kod <= 77) return "❄️ Opady śniegu";
+            if (kod >= 80 && kod <= 82) return "🌦️ Przelotne opady";
+            if (kod >= 95) return "⛈️ Burza";
+            return "🌤️ Umiarkowana pogoda";
+        }
+
+        function formatujDzien(dataISO) {
+            const dni = ["Nd", "Pn", "Wt", "Śr", "Cz", "Pt", "Sb"];
+            const dataObj = new Date(dataISO);
+            return `${dni[dataObj.getDay()]} (${dataObj.toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" })})`;
+        }
+
+        // Wykres 1: Porównawczy (kliknięcie słupka wybiera PSZOK na mapie!)
+        function aktualizujWykresPorownawczy() {
+            const ctx = document.getElementById("wykresPorownawczy");
+            const aktywnyId = listaPunktow[aktualnyIndeks]?.id;
+
+            let daneDoWykresu = listaPunktow.map((p, idx) => {
+                const suma = (p.ilosci_ton || []).reduce((acc, val) => acc + val, 0);
+                return {
+                    id: p.id,
+                    oryginalnyIndeks: idx,
+                    etykieta: p.krotka_nazwa || p.nazwa,
+                    suma: suma
+                };
+            });
+
+            if (aktualneSortowanie === "az") {
+                daneDoWykresu.sort((a, b) => a.etykieta.localeCompare(b.etykieta, "pl"));
+            } else if (aktualneSortowanie === "malejaco") {
+                daneDoWykresu.sort((a, b) => b.suma - a.suma);
+            } else if (aktualneSortowanie === "rosnaco") {
+                daneDoWykresu.sort((a, b) => a.suma - b.suma);
+            }
+
+            const etykiety = daneDoWykresu.map(d => d.etykieta);
+            const wartosci = daneDoWykresu.map(d => d.suma);
+            const koloryTla = daneDoWykresu.map(d =>
+                d.id === aktywnyId ? "rgba(249, 168, 37, 0.9)" : "rgba(46, 125, 50, 0.72)"
+            );
+            const koloryRamek = daneDoWykresu.map(d =>
+                d.id === aktywnyId ? "#e65100" : "#1b5e20"
+            );
+
+            if (wykresPorownawczy) {
+                wykresPorownawczy.destroy();
+            }
+
+            wykresPorownawczy = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: etykiety,
+                    datasets: [
+                        {
+                            label: "Łączna masa odebranych odpadów [tony / rok]",
+                            data: wartosci,
+                            backgroundColor: koloryTla,
+                            borderColor: koloryRamek,
+                            borderWidth: 2,
+                            borderRadius: 5
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: "y",
+                    responsive: true,
+                    onHover: (event, elements) => {
+                        event.native.target.style.cursor = elements.length ? "pointer" : "default";
+                    },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const kliknietyIdx = elements[0].index;
+                            const wybranyObiekt = daneDoWykresu[kliknietyIdx];
+                            wybierzPunktPoIndeksie(wybranyObiekt.oryginalnyIndeks, false);
+                            document.querySelector("#sekcja-mapy").scrollIntoView({ behavior: "smooth" });
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: "Łącznie [tony / rok]"
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Wykres 2: Kategorie odpadów dla wybranego PSZOK-u
+        function aktualizujWykresKategorii(park) {
             const ctx = document.getElementById("wykresOdpadów");
             const etykiety = park.kategorie_odpadow || ["Gabaryty", "Gruz", "Elektrośmieci", "Opony", "Baterie"];
             const wartosci = park.ilosci_ton || [120, 180, 60, 40, 15];
 
-            if (wykresPszok) {
-                wykresPszok.destroy();
+            if (wykresKategorii) {
+                wykresKategorii.destroy();
             }
 
-            wykresPszok = new Chart(ctx, {
+            wykresKategorii = new Chart(ctx, {
                 type: "bar",
                 data: {
                     labels: etykiety,
@@ -317,7 +473,11 @@
                 }
             });
 
-            // 2. Wyśrodkowanie mapy Leaflet i otwarcie dymku wybranego markera (Ćwiczenie 8 - Krok 5, 6, 7)
+            // 2. Aktualizacja własnych ikon markerów i wyśrodkowanie mapy Leaflet
+            markery.forEach((m, idx) => {
+                m.setIcon(utworzIkonePszok(idx === aktualnyIndeks));
+            });
+
             mapa.setView([park.lat, park.lon], 13);
             if (markery[aktualnyIndeks]) {
                 markery[aktualnyIndeks].openPopup();
@@ -354,49 +514,98 @@
                         <strong>🕒 Godziny otwarcia:</strong>
                         <span>${park.godziny}</span>
                     </div>
-                    <div class="pszok-info-item" id="jakoscPowietrzaBox">
-                        <strong>🌬️ Jakość powietrza w okolicy:</strong>
-                        <span>Sprawdzanie danych...</span>
-                    </div>
                     <div class="pszok-info-item pszok-info-full">
                         <strong>♻️ Przyjmowane odpady w tym punkcie:</strong>
                         <span>${park.przyjmuje}</span>
                     </div>
                 </div>
+
+                <!-- Widoczny panel pogody i jakości powietrza Open-Meteo -->
+                <div id="meteoPanel" class="meteo-panel">
+                    <p>⏳ Ładowanie aktualnej pogody i jakości powietrza z Open-Meteo...</p>
+                </div>
             `;
 
-            // 4. Aktualizacja wykresu Chart.js dla wybranego PSZOK-u
-            aktualizujWykresPszok(park);
+            // 4. Aktualizacja obu wykresów Chart.js
+            aktualizujWykresPorownawczy();
+            aktualizujWykresKategorii(park);
 
-            // 5. Pobranie aktualnego stanu jakości powietrza (PM10 / PM2.5) z Open-Meteo dla współrzędnych PSZOK
-            fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${park.lat}&longitude=${park.lon}&current=pm10,pm2_5`)
-                .then(res => res.json())
-                .then(airData => {
-                    const box = document.querySelector("#jakoscPowietrzaBox");
-                    if (box && airData.current) {
-                        const pm10 = airData.current.pm10;
-                        const pm25 = airData.current.pm2_5;
-                        const ocena = pm10 <= 35 ? "Dobra" : (pm10 <= 60 ? "Umiarkowana" : "Podwyższona");
-                        box.innerHTML = `
-                            <strong>🌬️ Jakość powietrza (${ocena}):</strong>
-                            <span>PM10: ${pm10} µg/m³ | PM2.5: ${pm25} µg/m³</span>
-                        `;
-                    }
-                })
-                .catch(() => {
-                    const box = document.querySelector("#jakoscPowietrzaBox");
-                    if (box) {
-                        box.innerHTML = `
-                            <strong>🌬️ Jakość powietrza:</strong>
-                            <span>Brak połączenia z czujnikiem</span>
-                        `;
-                    }
-                });
+            // 5. Równoległe pobranie pogody (bieżącej + 3 dni) oraz jakości powietrza (PM10/PM2.5) z Open-Meteo
+            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${park.lat}&longitude=${park.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=3&timezone=auto`;
+            const airUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${park.lat}&longitude=${park.lon}&current=pm10,pm2_5`;
+
+            Promise.all([
+                fetch(weatherUrl).then(r => r.json()),
+                fetch(airUrl).then(r => r.json()).catch(() => null)
+            ])
+            .then(([wData, aData]) => {
+                const meteoPanel = document.querySelector("#meteoPanel");
+                if (!meteoPanel || !wData.current) return;
+
+                const temp = wData.current.temperature_2m;
+                const wiatr = wData.current.wind_speed_10m;
+                const wilg = wData.current.relative_humidity_2m;
+                const opisNieba = opisPogodyWMO(wData.current.weather_code);
+
+                let smogTekst = "Brak odczytu";
+                if (aData && aData.current) {
+                    const pm10 = aData.current.pm10;
+                    const pm25 = aData.current.pm2_5;
+                    const ocena = pm10 <= 35 ? "Dobra" : (pm10 <= 60 ? "Umiarkowana" : "Podwyższona");
+                    smogTekst = `${ocena} (PM10: ${pm10} µg/m³, PM2.5: ${pm25} µg/m³)`;
+                }
+
+                meteoPanel.innerHTML = `
+                    <div class="meteo-top">
+                        <h4>🌤️ Warunki pogodowe i jakość powietrza w okolicy punktu</h4>
+                        <div class="meteo-badges">
+                            <span class="meteo-pill"><strong>${opisNieba}</strong></span>
+                            <span class="meteo-pill">🌡️ Temp.: <strong>${temp} °C</strong></span>
+                            <span class="meteo-pill">💨 Wiatr: <strong>${wiatr} km/h</strong></span>
+                            <span class="meteo-pill">💧 Wilgotność: <strong>${wilg}%</strong></span>
+                            <span class="meteo-pill">🌬️ Powietrze: <strong>${smogTekst}</strong></span>
+                        </div>
+                    </div>
+                    <div class="meteo-forecast-grid">
+                        <div class="forecast-day">
+                            <strong>${formatujDzien(wData.daily.time[0])}</strong>
+                            <span>${opisPogodyWMO(wData.daily.weather_code[0])}</span>
+                            <span>${wData.daily.temperature_2m_min[0]}°C / <strong>${wData.daily.temperature_2m_max[0]}°C</strong></span>
+                            <small>Opady: ${wData.daily.precipitation_sum[0]} mm</small>
+                        </div>
+                        <div class="forecast-day">
+                            <strong>${formatujDzien(wData.daily.time[1])}</strong>
+                            <span>${opisPogodyWMO(wData.daily.weather_code[1])}</span>
+                            <span>${wData.daily.temperature_2m_min[1]}°C / <strong>${wData.daily.temperature_2m_max[1]}°C</strong></span>
+                            <small>Opady: ${wData.daily.precipitation_sum[1]} mm</small>
+                        </div>
+                        <div class="forecast-day">
+                            <strong>${formatujDzien(wData.daily.time[2])}</strong>
+                            <span>${opisPogodyWMO(wData.daily.weather_code[2])}</span>
+                            <span>${wData.daily.temperature_2m_min[2]}°C / <strong>${wData.daily.temperature_2m_max[2]}°C</strong></span>
+                            <small>Opady: ${wData.daily.precipitation_sum[2]} mm</small>
+                        </div>
+                    </div>
+                `;
+            })
+            .catch(() => {
+                const meteoPanel = document.querySelector("#meteoPanel");
+                if (meteoPanel) {
+                    meteoPanel.innerHTML = "<p>Nie udało się pobrać danych pogodowych z Open-Meteo.</p>";
+                }
+            });
 
             if (czyPrzewinacDoKarty) {
                 kartaPodMapa.scrollIntoView({ behavior: "smooth", block: "nearest" });
             }
         }
+
+        // Przycisk "🗺️ Pokaż całą Łódź"
+        btnCalaLodz.addEventListener("click", () => {
+            mapa.closePopup();
+            mapa.setView([51.7592, 19.4550], 11, { animate: true });
+            naglowekMapy.textContent = "🗺️ Wszystkie punkty PSZOK na mapie Łodzi";
+        });
 
         btnDol.addEventListener("click", () => {
             wybierzPunktPoIndeksie(aktualnyIndeks + 1, true);
@@ -406,6 +615,16 @@
             wybierzPunktPoIndeksie(aktualnyIndeks - 1, true);
         });
 
+        // Przyciski sortowania wykresu porównawczego
+        document.querySelectorAll(".sort-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".sort-btn").forEach(b => b.classList.remove("aktywny"));
+                btn.classList.add("aktywny");
+                aktualneSortowanie = btn.getAttribute("data-sort");
+                aktualizujWykresPorownawczy();
+            });
+        });
+
         function zbudujWidokPszok(parki) {
             listaPunktow = parki;
             listaParkow.innerHTML = "";
@@ -413,7 +632,6 @@
             markery = [];
 
             parki.forEach((park, idx) => {
-                // Element listy #listaParkow
                 const li = document.createElement("li");
                 li.textContent = park.nazwa;
                 li.style.cursor = "pointer";
@@ -422,8 +640,9 @@
                 });
                 listaParkow.appendChild(li);
 
-                // Marker na mapie Leaflet z oknem informacyjnym (Ćwiczenie 8 - Krok 5, 7 + Zadanie dodatkowe 1, 5)
-                const marker = L.marker([park.lat, park.lon])
+                const marker = L.marker([park.lat, park.lon], {
+                    icon: utworzIkonePszok(idx === 0)
+                })
                     .addTo(mapa)
                     .bindPopup(`
                         <strong>${park.nazwa}</strong><br>
@@ -442,7 +661,6 @@
             wybierzPunktPoIndeksie(0, false);
         }
 
-        // Wczytanie danych z pliku JSON (Ćwiczenie 7, 8, 9)
         fetch("assets/data/pszok.json")
             .then(response => {
                 if (!response.ok) throw new Error("Błąd HTTP");
