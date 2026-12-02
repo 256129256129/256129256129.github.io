@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="punkty-page">
+    <a href="#main-content" class="skip-link">Przejdź do treści głównej</a>
     <header>
         <div class="content">
             <a href="index.html" class="logo">EkoSort ♻️</a>
@@ -21,12 +22,12 @@
     </header>
 
     <div class="sticky-nav-wrapper">
-        <button id="menu-toggle" aria-label="Otwórz menu" aria-expanded="false">
+        <button id="menu-toggle" aria-controls="menu-glowne" aria-label="Otwórz menu" aria-expanded="false">
             <i class="bi bi-list"></i> Menu
         </button>
 
-        <nav>
-            <ul class="menu">
+        <nav aria-label="Nawigacja główna">
+            <ul class="menu" id="menu-glowne">
                 <li><a href="index.html">Strona główna</a></li>
                 <li><a href="segregacja.html">Zasady segregacji</a></li>
                 <li><a href="wyszukiwarka.html">Wyszukiwarka odpadów</a></li>
@@ -36,7 +37,7 @@
         </nav>
     </div>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <div class="subpage-intro">
             <h1>📍 Punkty Selektywnej Zbiórki Odpadów Komunalnych (PSZOK) w Łodzi</h1>
             <p>Wybierz punkt z listy, kliknij znacznik na mapie lub słupek na wykresie, aby sprawdzić lokalizację, aktualną pogodę z prognozą oraz statystyki odbieranych odpadów.</p>
@@ -74,7 +75,7 @@
             <div class="pszok-map-and-details">
                 <div class="map-box">
                     <div class="map-header-bar">
-                        <span id="naglowekMapy">🗺️ Wybrany punkt na mapie Łodzi</span>
+                        <span id="naglowekMapy" aria-live="polite">🗺️ Wybrany punkt na mapie Łodzi</span>
                         <button id="pokazCalaLodz" class="btn-more btn-small" type="button">
                             🗺️ Pokaż całą Łódź
                         </button>
@@ -89,7 +90,7 @@
                 </div>
 
                 <!-- Karta szczegółów wybranego PSZOK-u + pogoda i jakość powietrza Open-Meteo -->
-                <div id="kartaPodMapa" class="pszok-active-card"></div>
+                <div id="kartaPodMapa" class="pszok-active-card" aria-live="polite"></div>
 
                 <!-- Wykres 1: Interaktywne porównanie wszystkich PSZOK-ów (kliknięcie słupka wybiera punkt na mapie) -->
                 <div class="chart-box">
@@ -146,6 +147,9 @@
 
         hamburger.addEventListener('click', () => {
             const otwarte = menu.classList.toggle('active');
+            hamburger.setAttribute('aria-expanded', String(otwarte));
+            hamburger.setAttribute('aria-label', otwarte ? 'Zamknij menu' : 'Otwórz menu');
+        });
             hamburger.setAttribute('aria-expanded', String(otwarte));
         });
 
@@ -522,7 +526,7 @@
 
                 <!-- Widoczny panel pogody i jakości powietrza Open-Meteo -->
                 <div id="meteoPanel" class="meteo-panel">
-                    <p>⏳ Ładowanie aktualnej pogody dla Łodzi i jakości powietrza w okolicy punktu...</p>
+                    <p>⏳ Ładowanie aktualnej pogody i jakości powietrza z Open-Meteo...</p>
                 </div>
             `;
 
@@ -530,8 +534,8 @@
             aktualizujWykresPorownawczy();
             aktualizujWykresKategorii(park);
 
-            // 5. Równoległe pobranie pogody (spójnej dla całej Łodzi: 51.7592, 19.4550) oraz lokalnej jakości powietrza (PM10/PM2.5) dla wybranego punktu PSZOK
-            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=51.7592&longitude=19.4550&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=3&timezone=auto`;
+            // 5. Równoległe pobranie pogody (bieżącej + 3 dni) oraz jakości powietrza (PM10/PM2.5) z Open-Meteo
+            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${park.lat}&longitude=${park.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=3&timezone=auto`;
             const airUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${park.lat}&longitude=${park.lon}&current=pm10,pm2_5`;
 
             Promise.all([
@@ -557,13 +561,13 @@
 
                 meteoPanel.innerHTML = `
                     <div class="meteo-top">
-                        <h4>🌤️ Warunki pogodowe i jakość powietrza</h4>
+                        <h4>🌤️ Warunki pogodowe i jakość powietrza w okolicy punktu</h4>
                         <div class="meteo-badges">
-                            <span class="meteo-pill"><strong>Łódź: ${opisNieba}</strong></span>
+                            <span class="meteo-pill"><strong>${opisNieba}</strong></span>
                             <span class="meteo-pill">🌡️ Temp.: <strong>${temp} °C</strong></span>
                             <span class="meteo-pill">💨 Wiatr: <strong>${wiatr} km/h</strong></span>
                             <span class="meteo-pill">💧 Wilgotność: <strong>${wilg}%</strong></span>
-                            <span class="meteo-pill" title="Odczyt pyłów PM10 i PM2.5 w okolicy tego punktu PSZOK">🌬️ Powietrze (${dzielnicaTekst}): <strong>${smogTekst}</strong></span>
+                            <span class="meteo-pill">🌬️ Powietrze: <strong>${smogTekst}</strong></span>
                         </div>
                     </div>
                     <div class="meteo-forecast-grid">

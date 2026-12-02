@@ -1108,3 +1108,62 @@ footer .copyright {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* ==========================================================================
+   15. DOSTĘPNOŚĆ (WCAG / A11Y): SKIP LINK, FOCUS-VISIBLE I REDUCED MOTION
+   ========================================================================== */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    background-color: #144718;
+    color: #ffffff;
+    padding: 12px 18px;
+    font-weight: bold;
+    text-decoration: none;
+    z-index: 2000;
+    border-radius: 0 0 6px 0;
+}
+
+.skip-link:focus {
+    left: 10px;
+    top: 10px;
+    outline: 3px solid #f9a825;
+    outline-offset: 2px;
+}
+
+.site-brand-heading {
+    margin: 0;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+:focus-visible {
+    outline: 3px solid #1b5e20;
+    outline-offset: 2px;
+}
+
+nav a:focus-visible,
+#menu-toggle:focus-visible,
+.footer-mail-link:focus-visible {
+    outline: 3px solid #f9a825;
+    outline-offset: 2px;
+}
+
+#main-content:focus {
+    outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}

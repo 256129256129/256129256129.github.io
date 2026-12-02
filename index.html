@@ -11,20 +11,21 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Przejdź do treści głównej</a>
     <header>
         <div class="content">
-            <a href="index.html" class="logo">EkoSort ♻️</a>
+            <h1 class="site-brand-heading"><a href="index.html" class="logo">EkoSort ♻️</a></h1>
             <p class="slogan">Segreguj mądrze! Twój przewodnik po świecie recyklingu w Łodzi.</p>
         </div>
     </header>
 
     <div class="sticky-nav-wrapper">
-        <button id="menu-toggle" aria-label="Otwórz menu">
+        <button id="menu-toggle" aria-expanded="false" aria-controls="menu-glowne" aria-label="Otwórz menu">
             <i class="bi bi-list"></i> Menu
         </button>
 
-        <nav>
-            <ul class="menu">
+        <nav aria-label="Nawigacja główna">
+            <ul class="menu" id="menu-glowne">
                 <li><a href="index.html" class="active-page">Strona główna</a></li>
                 <li><a href="segregacja.html">Zasady segregacji</a></li>
                 <li><a href="wyszukiwarka.html">Wyszukiwarka odpadów</a></li>
@@ -34,7 +35,7 @@
         </nav>
     </div>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <div class="banner">
             <img src="baner-ekosort.jpg" alt="Baner EkoSort - Kolorowe kosze na śmieci">
         </div>
@@ -173,7 +174,7 @@
                 </div>
 
                 <button type="submit" class="btn-more" style="margin-top: 14px;">📨 Wyślij wiadomość</button>
-                <div id="potwierdzenieFormularza" class="wynik-box" style="display: none;"></div>
+                <div id="potwierdzenieFormularza" class="wynik-box" role="status" aria-live="polite" style="display: none;"></div>
             </form>
         </section>
     </main>
@@ -201,7 +202,10 @@
         const menu = document.querySelector('.menu');
 
         hamburger.addEventListener('click', () => {
-            menu.classList.toggle('active');
+            const otwarte = menu.classList.toggle('active');
+            hamburger.setAttribute('aria-expanded', String(otwarte));
+            hamburger.setAttribute('aria-label', otwarte ? 'Zamknij menu' : 'Otwórz menu');
+        });
         });
 
         // Nieskończona galeria "jak rolka" sterowana przyciskami ❮ i ❯ bez przeskoku (Ćwiczenie 6)

@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Przejdź do treści głównej</a>
     <header>
         <div class="content">
             <a href="index.html" class="logo">EkoSort ♻️</a>
@@ -19,12 +20,12 @@
     </header>
 
     <div class="sticky-nav-wrapper">
-        <button id="menu-toggle" aria-label="Otwórz menu">
+        <button id="menu-toggle" aria-expanded="false" aria-controls="menu-glowne" aria-label="Otwórz menu">
             <i class="bi bi-list"></i> Menu
         </button>
 
-        <nav>
-            <ul class="menu">
+        <nav aria-label="Nawigacja główna">
+            <ul class="menu" id="menu-glowne">
                 <li><a href="index.html">Strona główna</a></li>
                 <li><a href="segregacja.html">Zasady segregacji</a></li>
                 <li><a href="wyszukiwarka.html">Wyszukiwarka odpadów</a></li>
@@ -34,7 +35,7 @@
         </nav>
     </div>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <div class="subpage-intro">
             <h1>💡 Gdzie wyrzucić odpady problemowe?</h1>
             <p>Nie wszystkie śmieci mogą trafić do przydomowych pojemników. Zobacz, jak prawidłowo postępować z elektroodpadami, bateriami, lekami i gabarytami:</p>
@@ -88,7 +89,7 @@
                 <button type="submit" class="btn-more" style="margin-top: 16px;">📊 Oblicz roczny bilans</button>
             </form>
 
-            <div id="wynikKalkulatora" class="wynik-box"></div>
+            <div id="wynikKalkulatora" class="wynik-box" role="status" aria-live="polite"></div>
         </section>
     </main>
 
@@ -113,7 +114,11 @@
     <script>
         const hamburger = document.querySelector('#menu-toggle');
         const menu = document.querySelector('.menu');
-        hamburger.addEventListener('click', () => menu.classList.toggle('active'));
+        hamburger.addEventListener('click', () => {
+            const otwarte = menu.classList.toggle('active');
+            hamburger.setAttribute('aria-expanded', String(otwarte));
+            hamburger.setAttribute('aria-label', otwarte ? 'Zamknij menu' : 'Otwórz menu');
+        });
 
         const formKalkulator = document.querySelector('#formKalkulator');
         const wynikKalkulatora = document.querySelector('#wynikKalkulatora');

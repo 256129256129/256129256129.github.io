@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Przejdź do treści głównej</a>
     <header>
         <div class="content">
             <a href="index.html" class="logo">EkoSort ♻️</a>
@@ -19,12 +20,12 @@
     </header>
 
     <div class="sticky-nav-wrapper">
-        <button id="menu-toggle" aria-label="Otwórz menu">
+        <button id="menu-toggle" aria-expanded="false" aria-controls="menu-glowne" aria-label="Otwórz menu">
             <i class="bi bi-list"></i> Menu
         </button>
 
-        <nav>
-            <ul class="menu">
+        <nav aria-label="Nawigacja główna">
+            <ul class="menu" id="menu-glowne">
                 <li><a href="index.html">Strona główna</a></li>
                 <li><a href="segregacja.html" class="active-page">Zasady segregacji</a></li>
                 <li><a href="wyszukiwarka.html">Wyszukiwarka odpadów</a></li>
@@ -34,7 +35,7 @@
         </nav>
     </div>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <div class="subpage-intro">
             <h1>♻️ Zasady segregacji odpadów (System 5 frakcji)</h1>
             <p>W całej Polsce obowiązuje Jednolity System Segregacji Odpadów. Poniżej znajdziesz szczegółową ściągawkę, co wrzucać, a czego unikać w każdym z pojemników.</p>
@@ -116,7 +117,10 @@
         const menu = document.querySelector('.menu');
 
         hamburger.addEventListener('click', () => {
-            menu.classList.toggle('active');
+            const otwarte = menu.classList.toggle('active');
+            hamburger.setAttribute('aria-expanded', String(otwarte));
+            hamburger.setAttribute('aria-label', otwarte ? 'Zamknij menu' : 'Otwórz menu');
+        });
         });
 
         // Część 1 Ćwiczenia 9: Statyczny wykres słupkowy poziomy (indexAxis: "y")

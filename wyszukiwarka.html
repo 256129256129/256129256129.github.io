@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Przejdź do treści głównej</a>
     <header>
         <div class="content">
             <a href="index.html" class="logo">EkoSort ♻️</a>
@@ -19,12 +20,12 @@
     </header>
 
     <div class="sticky-nav-wrapper">
-        <button id="menu-toggle" aria-label="Otwórz menu">
+        <button id="menu-toggle" aria-expanded="false" aria-controls="menu-glowne" aria-label="Otwórz menu">
             <i class="bi bi-list"></i> Menu
         </button>
 
-        <nav>
-            <ul class="menu">
+        <nav aria-label="Nawigacja główna">
+            <ul class="menu" id="menu-glowne">
                 <li><a href="index.html">Strona główna</a></li>
                 <li><a href="segregacja.html">Zasady segregacji</a></li>
                 <li><a href="wyszukiwarka.html" class="active-page">Wyszukiwarka odpadów</a></li>
@@ -34,7 +35,7 @@
         </nav>
     </div>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <div class="subpage-intro">
             <h1>🔍 Wyszukiwarka odpadów</h1>
             <p>Wpisz nazwę przedmiotu poniżej (np. <em>karton po mleku, paragon, talerz, bateria, obierki, słoik</em>), aby szybko sprawdzić, gdzie go wyrzucić:</p>
@@ -53,10 +54,10 @@
                 <button class="filtr-btn" data-kat="pszok" type="button">🏢 Punkty PSZOK / Apteki</button>
             </div>
 
-            <p id="licznikWynikow" class="licznik-wynikow">Wyświetlono: 0 z 0 odpadów</p>
+            <p id="licznikWynikow" class="licznik-wynikow" role="status" aria-live="polite">Wyświetlono: 0 z 0 odpadów</p>
         </div>
 
-        <div class="waste-grid" id="waste-results"></div>
+        <div class="waste-grid" id="waste-results" aria-live="polite"></div>
     </main>
 
     <footer>
@@ -80,7 +81,11 @@
     <script>
         const hamburger = document.querySelector('#menu-toggle');
         const menu = document.querySelector('.menu');
-        hamburger.addEventListener('click', () => menu.classList.toggle('active'));
+        hamburger.addEventListener('click', () => {
+            const otwarte = menu.classList.toggle('active');
+            hamburger.setAttribute('aria-expanded', String(otwarte));
+            hamburger.setAttribute('aria-label', otwarte ? 'Zamknij menu' : 'Otwórz menu');
+        });
 
         const wasteResults = document.querySelector('#waste-results');
         const searchInput = document.querySelector('#waste-input');
