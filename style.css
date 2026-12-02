@@ -829,3 +829,57 @@ footer .copyright {
 
 /* Blokada wyświetlania starego submenu */
 .submenu { display: none !important; }
+
+
+/* ==========================================================================
+   13. MAPA LEAFLET (#mapa) ORAZ WYKRESY CHART.JS (Ćwiczenie 8 i 9)
+   ========================================================================== */
+#mapa {
+    margin-top: 8px;
+    height: 360px;
+    width: 100%;
+    border: 2px solid #bac2ca;
+    border-radius: 8px;
+    z-index: 1;
+}
+
+.chart-box {
+    background-color: #ffffff;
+    border: 1px solid #cfd8dc;
+    border-top: 4px solid #2e7d32;
+    border-radius: 10px;
+    padding: 20px 22px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.chart-box h3 {
+    color: #1b5e20;
+    font-size: 1.15rem;
+    margin-bottom: 4px;
+}
+
+#wykresOdpadów {
+    margin-top: 14px;
+    width: 100%;
+    max-height: 320px;
+}
+
+.static-chart-wrapper {
+    background-color: #ffffff;
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid #cfd8dc;
+    margin-top: 6px;
+}
+
+#wykresSlupkowy {
+    margin-top: 10px;
+    width: 100%;
+    max-height: 340px;
+}
+
+@media (max-width: 768px) {
+    #mapa {
+        height: 300px;
+    }
+}

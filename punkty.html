@@ -5,9 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Punkty PSZOK w Łodzi - EkoSort</title>
     <meta name="author" content="Dominik Ciekański">
-    <meta name="description" content="Sprawdź adresy, mapę i godziny otwarcia Punktów Selektywnej Zbiórki Odpadów Komunalnych (PSZOK) w Łodzi.">
+    <meta name="description" content="Sprawdź adresy, interaktywną mapę, statystyki odpadów i godziny otwarcia Punktów Selektywnej Zbiórki Odpadów Komunalnych (PSZOK) w Łodzi.">
     <meta name="keywords" content="PSZOK, punkty zbiórki, Łódź, gabaryty, elektrośmieci, mapa">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Biblioteka Leaflet CSS (Ćwiczenie 8) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="punkty-page">
@@ -37,10 +39,10 @@
     <main>
         <div class="subpage-intro">
             <h1>📍 Punkty Selektywnej Zbiórki Odpadów Komunalnych (PSZOK) w Łodzi</h1>
-            <p>Wybierz punkt z listy lub użyj przycisków przełączania, aby wyświetlić lokalizację na mapie Google oraz szczegółowe informacje bezpośrednio pod mapą.</p>
+            <p>Wybierz punkt z listy, kliknij znacznik na mapie lub użyj przycisków przełączania, aby zobaczyć lokalizację, szczegóły punktu oraz zestawienie odbieranych odpadów.</p>
         </div>
 
-        <!-- Układ: Lista ze sterowaniem po lewej + Mapa i podjeżdżająca karta szczegółów po prawej -->
+        <!-- Układ: Lista ze sterowaniem po lewej + Interaktywna mapa Leaflet, karta szczegółów i wykres po prawej -->
         <section class="pszok-modern-layout" id="sekcja-mapy">
             <!-- Lewy panel: Lista punktów PSZOK + przyciski przesuwające zielone zaznaczenie -->
             <aside class="pszok-sidebar">
@@ -68,26 +70,25 @@
                 </div>
             </aside>
 
-            <!-- Prawy panel: Mapa Google + Karta ze szczegółami wybranego punktu podjeżdżająca bezpośrednio pod mapę -->
+            <!-- Prawy panel: Mapa Leaflet + Karta szczegółów podjeżdżająca pod mapę + Wykres Chart.js -->
             <div class="pszok-map-and-details">
                 <div class="map-box">
                     <div class="map-header-bar">
                         <span id="naglowekMapy">🗺️ Wybrany punkt na mapie Łodzi</span>
                     </div>
-                    <div class="map-container">
-                        <iframe
-                            id="google-map-frame"
-                            src="https://www.google.com/maps?q=ul.+Jana+Kasprowicza+10,+91-212+Łódź&output=embed"
-                            allowfullscreen
-                            loading="lazy"
-                            referrerpolicy="no-referrer-when-downgrade"
-                            title="Mapa punktów PSZOK w Łodzi">
-                        </iframe>
-                    </div>
+                    <!-- Kontener mapy Leaflet (Ćwiczenie 8) -->
+                    <div id="mapa"></div>
                 </div>
 
                 <!-- Karta szczegółów wybranego PSZOK-u podjeżdżająca bezpośrednio pod mapę -->
                 <div id="kartaPodMapa" class="pszok-active-card"></div>
+
+                <!-- Wykres słupkowy Chart.js z danych z JSON (Ćwiczenie 9 - część 2) -->
+                <div class="chart-box">
+                    <h3>📊 Roczna ilość odpadów odebranych w wybranym punkcie (wg kategorii)</h3>
+                    <p class="pszok-hint">Wykres aktualizuje się automatycznie po wyborze punktu PSZOK na mapie lub liście:</p>
+                    <canvas id="wykresOdpadów"></canvas>
+                </div>
             </div>
         </section>
     </main>
@@ -110,6 +111,10 @@
         </div>
     </footer>
 
+    <!-- Biblioteki Leaflet JS (Ćwiczenie 8) oraz Chart.js (Ćwiczenie 9) -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <script>
         const hamburger = document.querySelector('#menu-toggle');
         const menu = document.querySelector('.menu');
@@ -122,9 +127,25 @@
         const listaParkow = document.querySelector("#listaParkow");
         const kartaPodMapa = document.querySelector("#kartaPodMapa");
         const naglowekMapy = document.querySelector("#naglowekMapy");
-        const mapaFrame = document.querySelector("#google-map-frame");
         const btnGore = document.querySelector("#przewinGore");
         const btnDol = document.querySelector("#przewinDol");
+
+        // Inicjalizacja mapy Leaflet wyśrodkowanej na Łodzi (Ćwiczenie 8 - Krok 4)
+        let mapa = L.map("mapa").setView([51.7592, 19.4550], 11);
+
+        // Warstwa kafelków (OpenStreetMap na serwerze / CartoDB w trybie lokalnym bez blokady 403)
+        const czyLokalnyPlik = window.location.protocol === "file:";
+        const urlKafelkow = czyLokalnyPlik
+            ? "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+            : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+
+        L.tileLayer(urlKafelkow, {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap"
+        }).addTo(mapa);
+
+        let markery = [];
+        let wykresPszok = null;
 
         const daneZapasowePszok = [
   {
@@ -136,7 +157,20 @@
     "przyjmuje": "elektrośmieci, baterie, świetlówki, farby, odpady wielkogabarytowe, odpady budowlane, opony i tekstylia.",
     "lat": 51.8016,
     "lon": 19.3995,
-    "mapQuery": "ul.+Jana+Kasprowicza+10,+91-212+Łódź"
+    "kategorie_odpadow": [
+      "Gabaryty i meble",
+      "Gruz i poremontowe",
+      "Elektrośmieci (RTV/AGD)",
+      "Opony",
+      "Baterie i świetlówki"
+    ],
+    "ilosci_ton": [
+      165,
+      220,
+      74,
+      48,
+      21
+    ]
   },
   {
     "id": 2,
@@ -147,7 +181,20 @@
     "przyjmuje": "zużyty sprzęt RTV/AGD, baterie, chemikalia, meble, odpady budowlane, opony i odpady zielone.",
     "lat": 51.7161,
     "lon": 19.4398,
-    "mapQuery": "ul.+Graniczna+2,+93-428+Łódź"
+    "kategorie_odpadow": [
+      "Gabaryty i meble",
+      "Gruz i poremontowe",
+      "Elektrośmieci (RTV/AGD)",
+      "Opony",
+      "Baterie i świetlówki"
+    ],
+    "ilosci_ton": [
+      140,
+      195,
+      62,
+      53,
+      18
+    ]
   },
   {
     "id": 3,
@@ -158,7 +205,20 @@
     "przyjmuje": "sprzęt elektryczny i elektroniczny, meble, odpady wielkogabarytowe, gruz budowlany, opony i baterie.",
     "lat": 51.7258,
     "lon": 19.4939,
-    "mapQuery": "ul.+Zamiejska+1,+93-379+Łódź"
+    "kategorie_odpadow": [
+      "Gabaryty i meble",
+      "Gruz i poremontowe",
+      "Elektrośmieci (RTV/AGD)",
+      "Opony",
+      "Baterie i świetlówki"
+    ],
+    "ilosci_ton": [
+      182,
+      240,
+      81,
+      45,
+      24
+    ]
   },
   {
     "id": 4,
@@ -169,12 +229,72 @@
     "przyjmuje": "odpady problemowe z gospodarstw domowych, elektrośmieci, odpady wielkogabarytowe, gruz i opony.",
     "lat": 51.7972,
     "lon": 19.3879,
-    "mapQuery": "ul.+Wersalska+47/75,+91-203+Łódź"
+    "kategorie_odpadow": [
+      "Gabaryty i meble",
+      "Gruz i poremontowe",
+      "Elektrośmieci (RTV/AGD)",
+      "Opony",
+      "Baterie i świetlówki"
+    ],
+    "ilosci_ton": [
+      128,
+      175,
+      59,
+      39,
+      15
+    ]
   }
 ];
 
         let listaPunktow = [];
         let aktualnyIndeks = 0;
+
+        // Aktualizacja wykresu Chart.js dla wybranego punktu PSZOK (Ćwiczenie 9 - część 2)
+        function aktualizujWykresPszok(park) {
+            const ctx = document.getElementById("wykresOdpadów");
+            const etykiety = park.kategorie_odpadow || ["Gabaryty", "Gruz", "Elektrośmieci", "Opony", "Baterie"];
+            const wartosci = park.ilosci_ton || [120, 180, 60, 40, 15];
+
+            if (wykresPszok) {
+                wykresPszok.destroy();
+            }
+
+            wykresPszok = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: etykiety,
+                    datasets: [
+                        {
+                            label: "Ilość odpadów [tony / rok]",
+                            data: wartosci,
+                            backgroundColor: "rgba(46, 125, 50, 0.75)",
+                            borderColor: "#1b5e20",
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: "y",
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: park.nazwa
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: "Ilość odebranych odpadów [tony]"
+                            }
+                        }
+                    }
+                }
+            });
+        }
 
         function wybierzPunktPoIndeksie(indeks, czyPrzewinacDoKarty = false) {
             if (!listaPunktow.length) return;
@@ -184,7 +304,7 @@
 
             aktualnyIndeks = indeks;
             const park = listaPunktow[aktualnyIndeks];
-            const dzielnicaTekst = park.dzielnica || park.siedziba || "Łódź";
+            const dzielnicaTekst = park.dzielnica || "Łódź";
 
             // 1. Przesunięcie zielonego zaznaczenia (.wybrany) na liście #listaParkow
             const elementyLi = document.querySelectorAll("#listaParkow li");
@@ -197,9 +317,11 @@
                 }
             });
 
-            // 2. Aktualizacja mapy Google
-            const zapytanie = park.mapQuery || encodeURIComponent(park.adres);
-            mapaFrame.src = `https://www.google.com/maps?q=${zapytanie}&output=embed`;
+            // 2. Wyśrodkowanie mapy Leaflet i otwarcie dymku wybranego markera (Ćwiczenie 8 - Krok 5, 6, 7)
+            mapa.setView([park.lat, park.lon], 13);
+            if (markery[aktualnyIndeks]) {
+                markery[aktualnyIndeks].openPopup();
+            }
             naglowekMapy.textContent = `🗺️ Mapa: ${park.nazwa}`;
 
             // 3. Animowane podjechanie szczegółowych danych bezpośrednio pod mapę
@@ -216,7 +338,7 @@
                         <h3>${park.nazwa}</h3>
                     </div>
                     <a href="${linkNawigacja}" target="_blank" rel="noopener noreferrer" class="btn-more">
-                        🧭 Otwórz w Google Maps
+                        🧭 Wyznacz trasę
                     </a>
                 </div>
                 <div class="pszok-active-grid">
@@ -232,12 +354,44 @@
                         <strong>🕒 Godziny otwarcia:</strong>
                         <span>${park.godziny}</span>
                     </div>
+                    <div class="pszok-info-item" id="jakoscPowietrzaBox">
+                        <strong>🌬️ Jakość powietrza w okolicy:</strong>
+                        <span>Sprawdzanie danych...</span>
+                    </div>
                     <div class="pszok-info-item pszok-info-full">
                         <strong>♻️ Przyjmowane odpady w tym punkcie:</strong>
                         <span>${park.przyjmuje}</span>
                     </div>
                 </div>
             `;
+
+            // 4. Aktualizacja wykresu Chart.js dla wybranego PSZOK-u
+            aktualizujWykresPszok(park);
+
+            // 5. Pobranie aktualnego stanu jakości powietrza (PM10 / PM2.5) z Open-Meteo dla współrzędnych PSZOK
+            fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${park.lat}&longitude=${park.lon}&current=pm10,pm2_5`)
+                .then(res => res.json())
+                .then(airData => {
+                    const box = document.querySelector("#jakoscPowietrzaBox");
+                    if (box && airData.current) {
+                        const pm10 = airData.current.pm10;
+                        const pm25 = airData.current.pm2_5;
+                        const ocena = pm10 <= 35 ? "Dobra" : (pm10 <= 60 ? "Umiarkowana" : "Podwyższona");
+                        box.innerHTML = `
+                            <strong>🌬️ Jakość powietrza (${ocena}):</strong>
+                            <span>PM10: ${pm10} µg/m³ | PM2.5: ${pm25} µg/m³</span>
+                        `;
+                    }
+                })
+                .catch(() => {
+                    const box = document.querySelector("#jakoscPowietrzaBox");
+                    if (box) {
+                        box.innerHTML = `
+                            <strong>🌬️ Jakość powietrza:</strong>
+                            <span>Brak połączenia z czujnikiem</span>
+                        `;
+                    }
+                });
 
             if (czyPrzewinacDoKarty) {
                 kartaPodMapa.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -255,8 +409,11 @@
         function zbudujWidokPszok(parki) {
             listaPunktow = parki;
             listaParkow.innerHTML = "";
+            markery.forEach(m => mapa.removeLayer(m));
+            markery = [];
 
             parki.forEach((park, idx) => {
+                // Element listy #listaParkow
                 const li = document.createElement("li");
                 li.textContent = park.nazwa;
                 li.style.cursor = "pointer";
@@ -264,11 +421,28 @@
                     wybierzPunktPoIndeksie(idx, true);
                 });
                 listaParkow.appendChild(li);
+
+                // Marker na mapie Leaflet z oknem informacyjnym (Ćwiczenie 8 - Krok 5, 7 + Zadanie dodatkowe 1, 5)
+                const marker = L.marker([park.lat, park.lon])
+                    .addTo(mapa)
+                    .bindPopup(`
+                        <strong>${park.nazwa}</strong><br>
+                        Dzielnica: ${park.dzielnica}<br>
+                        Adres: ${park.adres}<br>
+                        Godziny: ${park.godziny}
+                    `);
+
+                marker.on("click", () => {
+                    wybierzPunktPoIndeksie(idx, false);
+                });
+
+                markery.push(marker);
             });
 
             wybierzPunktPoIndeksie(0, false);
         }
 
+        // Wczytanie danych z pliku JSON (Ćwiczenie 7, 8, 9)
         fetch("assets/data/pszok.json")
             .then(response => {
                 if (!response.ok) throw new Error("Błąd HTTP");
