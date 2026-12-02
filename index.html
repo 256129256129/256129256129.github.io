@@ -65,13 +65,21 @@
             </section>
         </div>
 
-        <!-- Galeria źle wyrzucanych odpadów (płynna, nieskończona pętla bez przeskoku - Ćwiczenie 6) -->
+        <!-- Galeria źle wyrzucanych odpadów – nieskończona rolka z przyciskami ❮ i ❯ (Ćwiczenie 6) -->
         <section class="sekcja-galerii">
-            <h2>📸 Galeria źle wyrzucanych odpadów – najczęstsze błędy</h2>
-            <p>Zobacz przykłady odpadów, które najczęściej trafiają do niewłaściwych pojemników (najedź kursorem na kartę, aby zatrzymać przesuwanie):</p>
+            <div class="galeria-naglowek">
+                <div>
+                    <h2>📸 Galeria źle wyrzucanych odpadów – najczęstsze błędy</h2>
+                    <p>Użyj strzałek po prawej stronie, aby płynnie obracać galerię w kółko jak rolkę:</p>
+                </div>
+                <div class="galeria-strzalki">
+                    <button id="lewo" class="btn-strzalka" type="button" aria-label="Przewiń galerię w lewo">❮</button>
+                    <button id="prawo" class="btn-strzalka" type="button" aria-label="Przewiń galerię w prawo">❯</button>
+                </div>
+            </div>
 
             <div class="galeria" id="galeriaKontener">
-                <div class="tor">
+                <div class="tor" id="torGalerii">
                     <article class="karta-galerii">
                         <img src="assets/img/blad-1.jpg" alt="Tłusty karton po pizzy obok niebieskiego pojemnika na papier" loading="lazy">
                         <div class="karta-galerii-opis">
@@ -113,54 +121,6 @@
                     </article>
 
                     <article class="karta-galerii">
-                        <img src="assets/img/blad-6.jpg" alt="Potłuczone talerze ceramiczne i żarówka w zielonym pojemniku na szkło" loading="lazy">
-                        <div class="karta-galerii-opis">
-                            <h3>🍽️ 6. Ceramika i żarówki w szkle</h3>
-                            <p>Talerze, szklanki żaroodporne oraz żarówki nie są szkłem opakowaniowym i psują wytop w hucie.</p>
-                        </div>
-                    </article>
-
-                    <article class="karta-galerii" aria-hidden="true">
-                        <img src="assets/img/blad-1.jpg" alt="Tłusty karton po pizzy obok niebieskiego pojemnika na papier" loading="lazy">
-                        <div class="karta-galerii-opis">
-                            <h3>🍕 1. Tłusty karton po pizzy</h3>
-                            <p>Zabrudzony tłuszczem spód pudełka nie nadaje się na makulaturę – wrzuć go do odpadów zmieszanych.</p>
-                        </div>
-                    </article>
-
-                    <article class="karta-galerii" aria-hidden="true">
-                        <img src="assets/img/blad-2.jpg" alt="Zużyte baterie AA, AAA i guzikowe wyrzucone do czarnego worka" loading="lazy">
-                        <div class="karta-galerii-opis">
-                            <h3>🔋 2. Zużyte baterie w koszu</h3>
-                            <p>Baterie i akumulatorki należy oddawać do specjalnych pojemników w sklepach lub w punktach PSZOK.</p>
-                        </div>
-                    </article>
-
-                    <article class="karta-galerii" aria-hidden="true">
-                        <img src="assets/img/blad-3.jpg" alt="Zmięte paragony sklepowe w niebieskim pojemniku na papier" loading="lazy">
-                        <div class="karta-galerii-opis">
-                            <h3>🧾 3. Paragony w papierze</h3>
-                            <p>Papier termiczny z paragonów nie nadaje się do recyklingu i zawsze powinien trafiać do czarnego kosza.</p>
-                        </div>
-                    </article>
-
-                    <article class="karta-galerii" aria-hidden="true">
-                        <img src="assets/img/blad-4.jpg" alt="Bioodpady w zawiązanej reklamówce foliowej w brązowym koszu" loading="lazy">
-                        <div class="karta-galerii-opis">
-                            <h3>🛍️ 4. Bioodpady w folii</h3>
-                            <p>Obierki wrzucone w reklamówce foliowej zanieczyszczają kompost. Wrzucaj je luzem lub w workach bio.</p>
-                        </div>
-                    </article>
-
-                    <article class="karta-galerii" aria-hidden="true">
-                        <img src="assets/img/blad-5.jpg" alt="Zgniecione kartony po mleku i soku w niebieskim koszu na papier" loading="lazy">
-                        <div class="karta-galerii-opis">
-                            <h3>🧃 5. Karton po mleku w papierze</h3>
-                            <p>Opakowania typu Tetra Pak składają się z kilku warstw i powinny trafiać do żółtego pojemnika.</p>
-                        </div>
-                    </article>
-
-                    <article class="karta-galerii" aria-hidden="true">
                         <img src="assets/img/blad-6.jpg" alt="Potłuczone talerze ceramiczne i żarówka w zielonym pojemniku na szkło" loading="lazy">
                         <div class="karta-galerii-opis">
                             <h3>🍽️ 6. Ceramika i żarówki w szkle</h3>
@@ -242,6 +202,58 @@
 
         hamburger.addEventListener('click', () => {
             menu.classList.toggle('active');
+        });
+
+        // Nieskończona galeria "jak rolka" sterowana przyciskami ❮ i ❯ bez przeskoku (Ćwiczenie 6)
+        const torGalerii = document.querySelector("#torGalerii");
+        const btnLewo = document.querySelector("#lewo");
+        const btnPrawo = document.querySelector("#prawo");
+        let czyAnimuje = false;
+
+        function pobierzKrokRolki() {
+            const pierwszaKarta = torGalerii.querySelector(".karta-galerii");
+            return pierwszaKarta ? pierwszaKarta.offsetWidth + 20 : 280;
+        }
+
+        btnPrawo.addEventListener("click", () => {
+            if (czyAnimuje) return;
+            czyAnimuje = true;
+            const krok = pobierzKrokRolki();
+
+            torGalerii.style.transition = "transform 0.38s ease";
+            torGalerii.style.transform = `translateX(-${krok}px)`;
+
+            const zakonczPrzesuwanie = () => {
+                torGalerii.removeEventListener("transitionend", zakonczPrzesuwanie);
+                torGalerii.style.transition = "none";
+                torGalerii.appendChild(torGalerii.firstElementChild);
+                torGalerii.style.transform = "translateX(0)";
+                czyAnimuje = false;
+            };
+
+            torGalerii.addEventListener("transitionend", zakonczPrzesuwanie);
+        });
+
+        btnLewo.addEventListener("click", () => {
+            if (czyAnimuje) return;
+            czyAnimuje = true;
+            const krok = pobierzKrokRolki();
+
+            torGalerii.style.transition = "none";
+            torGalerii.insertBefore(torGalerii.lastElementChild, torGalerii.firstElementChild);
+            torGalerii.style.transform = `translateX(-${krok}px)`;
+            void torGalerii.offsetWidth;
+
+            torGalerii.style.transition = "transform 0.38s ease";
+            torGalerii.style.transform = "translateX(0)";
+
+            const zakonczCofanie = () => {
+                torGalerii.removeEventListener("transitionend", zakonczCofanie);
+                torGalerii.style.transition = "none";
+                czyAnimuje = false;
+            };
+
+            torGalerii.addEventListener("transitionend", zakonczCofanie);
         });
 
         const formularz = document.querySelector('#formularzEko');
