@@ -2,6 +2,7 @@
   {
     "id": 1,
     "nazwa": "PSZOK Łódź – Bałuty (ul. Kasprowicza 10)",
+    "krotka_nazwa": "Bałuty (Kasprowicza 10)",
     "dzielnica": "Łódź-Bałuty (Żabieniec)",
     "adres": "ul. Jana Kasprowicza 10, 91-212 Łódź",
     "godziny": "Pon–Pt: 8:00–20:00, Sob: 8:00–16:00",
@@ -26,6 +27,7 @@
   {
     "id": 2,
     "nazwa": "PSZOK Łódź – Górna (ul. Graniczna 2)",
+    "krotka_nazwa": "Górna (Graniczna 2)",
     "dzielnica": "Łódź-Górna (Chojny)",
     "adres": "ul. Graniczna 2, 93-428 Łódź",
     "godziny": "Pon–Pt: 8:00–20:00, Sob: 8:00–16:00",
@@ -50,6 +52,7 @@
   {
     "id": 3,
     "nazwa": "PSZOK Łódź – Dąbrowa (ul. Zamiejska 1)",
+    "krotka_nazwa": "Dąbrowa (Zamiejska 1)",
     "dzielnica": "Łódź-Górna (Dąbrowa)",
     "adres": "ul. Zamiejska 1, 93-379 Łódź",
     "godziny": "Pon–Pt: 8:00–20:00, Sob: 8:00–16:00",
@@ -74,6 +77,7 @@
   {
     "id": 4,
     "nazwa": "PSZOK Łódź – Teofilów (ul. Wersalska 47/75)",
+    "krotka_nazwa": "Teofilów (Wersalska 47/75)",
     "dzielnica": "Łódź-Bałuty (Teofilów Przemysłowy)",
     "adres": "ul. Wersalska 47/75, 91-203 Łódź",
     "godziny": "Pon–Pt: 7:00–19:30, Sob: 7:00–14:30",
