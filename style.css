@@ -287,12 +287,12 @@ main {
     display: flex;
     gap: 20px;
     width: max-content;
-    padding: 0 16px;
-    /* Galeria przesuwana przyciskami ❮ i ❯ */
+    padding-right: 20px;
+    animation: przesuwanie 28s linear infinite;
 }
 
 .tor:hover {
-    animation-duration: 7s;
+    animation-play-state: paused;
 }
 
 .karta-galerii {
@@ -338,7 +338,7 @@ main {
         transform: translateX(0);
     }
     to {
-        transform: translateX(-560px);
+        transform: translateX(-50%);
     }
 }
 
